@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="75%"><stop offset="0" stop-color="#0B5A40"/><stop offset=".55" stop-color="#002E23"/><stop offset="1" stop-color="#00140F"/></radialGradient>
+    <linearGradient id="ball" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE766"/><stop offset=".5" stop-color="#FFD700"/><stop offset="1" stop-color="#D9A400"/></linearGradient>
+    <radialGradient id="iris" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#12A066"/><stop offset=".65" stop-color="#00733A"/><stop offset="1" stop-color="#003D22"/></radialGradient>
+  <clipPath id="c"><path d="M58 256C116 150 186 108 256 108S396 150 454 256C396 362 326 404 256 404S116 362 58 256Z"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="rotate(-24 256 256)">
+    <path d="M58 256C116 150 186 108 256 108S396 150 454 256C396 362 326 404 256 404S116 362 58 256Z" fill="url(#ball)"/>
+    <path d="M118 130Q166 256 118 382M394 130Q346 256 394 382" clip-path="url(#c)" fill="none" stroke="#002E23" stroke-width="16"/>
+  </g>
+  <circle cx="256" cy="256" r="92" fill="#00140F"/>
+  <circle cx="256" cy="256" r="77" fill="url(#iris)"/>
+  <circle cx="256" cy="256" r="37" fill="#00140F"/>
+  <circle cx="282" cy="230" r="15" fill="#fff"/>
+</svg>

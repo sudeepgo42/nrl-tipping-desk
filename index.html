@@ -2649,7 +2649,9 @@ function normaliseTeamForOdds(name) {
 // Odds are cached so that a page reload does not spend another API request.
 // The free tier allows 500 requests a month and a reload was costing one every
 // time. Cached prices older than the TTL are treated as stale and refetched.
-const ODDS_CACHE_KEY = "nrlOracle.odds.v1";
+// v2: entries carry their season. Prices are filed by MatchNumber, which restarts
+// every year, so last season's cache would land on the wrong matches.
+const ODDS_CACHE_KEY = "nrlOracle.odds.v2";
 const ODDS_TTL_MS = 15 * 60 * 1000;
 
 let oddsMeta = { fetchedAt: null, source: null, quotaRemaining: null, matched: 0, events: 0 };
@@ -2660,6 +2662,7 @@ function loadCachedOdds() {
     if (!raw) return null;
     const cached = JSON.parse(raw);
     if (!cached || !cached.fetchedAt || !cached.odds) return null;
+    if (cached.season !== state.season) return null;
     if (!Object.keys(cached.odds).length) return null;  // empty cache is not a hit
     if (Date.now() - cached.fetchedAt > ODDS_TTL_MS) return { ...cached, stale: true };
     return { ...cached, stale: false };
@@ -2671,6 +2674,7 @@ function loadCachedOdds() {
 function saveCachedOdds() {
   try {
     localStorage.setItem(ODDS_CACHE_KEY, JSON.stringify({
+      season: state.season,
       fetchedAt: oddsMeta.fetchedAt,
       quotaRemaining: oddsMeta.quotaRemaining,
       odds: state.odds
@@ -2681,9 +2685,16 @@ function saveCachedOdds() {
 // Match an API event to a fixture on team names AND kickoff proximity.
 // Team names alone are ambiguous because two clubs meet twice a season, and the
 // first-match-wins search could file a price against the wrong MatchNumber.
+//
+// The quoted kickoff must also be within a week of the fixture. The feed only
+// covers upcoming games, so without a limit, viewing a past season attached this
+// year's prices to matches already played. A week allows for rescheduling.
+const ODDS_MATCH_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
 function findFixtureForEvent(event, homeNorm, awayNorm) {
   const commence = new Date(event.commence_time).getTime();
   const candidates = state.fixtures.filter(f => {
+    if (!(Math.abs(new Date(f.DateUtc).getTime() - commence) <= ODDS_MATCH_WINDOW_MS)) return false;
     const fh = normaliseTeamForOdds(f.HomeTeam);
     const fa = normaliseTeamForOdds(f.AwayTeam);
     return (fh === homeNorm && fa === awayNorm) || (fh === awayNorm && fa === homeNorm);

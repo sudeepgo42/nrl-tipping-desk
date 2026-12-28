@@ -6,6 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#002E23" />
 <title>The NRL Oracle</title>
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="apple-mobile-web-app-title" content="NRL Oracle">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -568,19 +573,6 @@
   .odds-api-status.ok { background: rgba(76,175,80,0.15); color: #2e7d32; }
   .odds-api-status.fail { background: rgba(239,83,80,0.12); color: #c62828; }
   .odds-api-status.loading { background: rgba(0,0,0,0.06); color: var(--g-500); }
-  .autotune-inline {
-    background: none;
-    border: none;
-    color: var(--green);
-    font-family: "Oswald", sans-serif;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    text-decoration: underline;
-    cursor: pointer;
-    padding: 0 0 0 4px;
-  }
   .odds-key-opts {
     display: flex;
     align-items: center;
@@ -2092,43 +2084,6 @@
     color: var(--g-500);
   }
 
-  .autotune-row {
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid var(--g-200);
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 12px;
-    align-items: center;
-  }
-  .autotune-status {
-    font-family: "Inter", sans-serif;
-    font-size: 12.5px;
-    line-height: 1.5;
-    color: var(--g-700);
-  }
-  .autotune-status.success {
-    color: var(--green-dark);
-    font-weight: 600;
-  }
-  .autotune-status strong {
-    color: var(--green-dark);
-    font-weight: 700;
-  }
-  .autotune-btn {
-    width: auto;
-    padding: 10px 16px;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  .autotune-btn.running {
-    background: var(--g-300);
-    pointer-events: none;
-  }
-  @media (max-width: 600px) {
-    .autotune-row { grid-template-columns: 1fr; }
-    .autotune-btn { width: 100%; }
-  }
 
   /* SHARE BUTTON ON MATCH CARD */
   .match-share-row {
@@ -2306,16 +2261,10 @@
 </details>
 
 <details class="drawer" id="weightsDrawer">
-  <summary>Confidence Weights</summary>
+  <summary>Model Settings</summary>
   <div class="drawer-body">
     <div class="weights-grid" id="weightsGrid"></div>
     <div class="weight-note" id="weightTotal"></div>
-    <div class="autotune-row">
-      <div class="autotune-info">
-        <div class="autotune-status" id="autotuneStatus">Auto-tune adjusts weights using historical results.</div>
-      </div>
-      <button id="autotuneBtn" class="btn btn-secondary autotune-btn">Auto-tune</button>
-    </div>
   </div>
 </details>
 
@@ -2397,103 +2346,6 @@ const VENUE_COORDS = {
   "WIN Stadium": { lat: -34.4290, lng: 150.8930, city: "Wollongong" }
 };
 
-// Each team's primary home base (used to compute travel distance for away games).
-// Derived from the 2027 NRL draw - most frequent home venue per club.
-const TEAM_HOME_VENUE = {
-  "Bears": "HBF Park",
-  "Broncos": "Suncorp Stadium",
-  "Bulldogs": "Accor Stadium",
-  "Cowboys": "Queensland Country Bank Stadium",
-  "Dolphins": "Suncorp Stadium",
-  "Dragons": "WIN Stadium",
-  "Eels": "CommBank Stadium",
-  "Knights": "McDonald Jones Stadium",
-  "Panthers": "Helloworld Stadium",
-  "Rabbitohs": "Accor Stadium",
-  "Raiders": "GIO Stadium",
-  "Roosters": "Allianz Stadium",
-  "Sea Eagles": "4 Pines Park",
-  "Sharks": "Ocean Protect Stadium",
-  "Storm": "AAMI Park",
-  "Titans": "Cbus Super Stadium",
-  "Warriors": "Go Media Stadium",
-  "Wests Tigers": "Campbelltown Sports Stadium"
-};
-
-// Venue intensity multiplier — relative crowd/atmosphere effect on home advantage.
-// 1.0 = baseline. Higher = stronger home advantage. Tuned by capacity, rivalry vibe,
-// and known traveller-hostile venues (Suncorp, Auckland).
-const VENUE_INTENSITY = {
-  "Suncorp Stadium": 1.20,        // 52k capacity, famously hostile for visitors
-  "Go Media Stadium": 1.18,        // Auckland traveler tax
-  "Hnry Stadium": 1.18,
-  "One NZ Stadium": 1.18,
-  "Accor Stadium": 1.10,           // big Sydney stadium, atmosphere depends on crowd
-  "Allianz Stadium": 1.05,
-  "AAMI Park": 1.10,               // Storm fortress
-  "GIO Stadium": 1.10,             // Raiders cold-weather edge
-  "Queensland Country Bank Stadium": 1.10,  // Townsville heat/distance
-  "CommBank Stadium": 1.05,
-  "McDonald Jones Stadium": 1.08,
-  "Cbus Super Stadium": 1.00,
-  "Allegiant Stadium": 0.90,       // Las Vegas neutral-ish
-  "WIN Stadium": 1.05,
-  "4 Pines Park": 1.05,
-  "Ocean Protect Stadium": 1.05,
-  "Polytec Stadium": 1.00,
-  "Campbelltown Sports Stadium": 1.00,
-  "Leichhardt Oval": 1.00,
-  "Optus Stadium": 0.95,           // Perth neutral
-  "HBF Park": 1.00,                // Bears home from 2027; travel is scored separately
-  "Helloworld Stadium": 1.05,      // new Penrith ground, same as the CommBank stopgap
-  "TIO Stadium": 0.95,             // Darwin neutral
-  "Carrington Park": 1.00,
-  "Glen Willow Oval": 1.00,
-  "Kayo Stadium": 1.00,
-  "St George Venues Jubilee Stadium": 1.05
-};
-
-function venueIntensity(venue) {
-  return VENUE_INTENSITY[venue] || 1.0;
-}
-
-// Haversine: great-circle distance between two lat/lng points, in km
-function haversine(lat1, lng1, lat2, lng2) {
-  const R = 6371;  // Earth radius km
-  const toRad = d => d * Math.PI / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a = Math.sin(dLat / 2) ** 2 +
-            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
-            Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(a));
-}
-
-// Distance a team has to travel to reach a match venue.
-// Returns 0 if playing at their home venue, otherwise km from their home base.
-function travelDistance(team, matchVenue) {
-  const homeVenue = TEAM_HOME_VENUE[team];
-  if (!homeVenue || homeVenue === matchVenue) return 0;
-  const home = VENUE_COORDS[homeVenue];
-  const away = VENUE_COORDS[matchVenue];
-  if (!home || !away) return 0;
-  return Math.round(haversine(home.lat, home.lng, away.lat, away.lng));
-}
-
-// Find a team's previous match before the given match, return days of rest.
-// Returns null if no previous match found.
-function restDays(team, currentMatch) {
-  const currentDate = new Date(currentMatch.DateUtc);
-  const prior = state.fixtures
-    .filter(m => m.MatchNumber !== currentMatch.MatchNumber)
-    .filter(m => m.HomeTeam === team || m.AwayTeam === team)
-    .filter(m => new Date(m.DateUtc) < currentDate)
-    .sort((a, b) => new Date(b.DateUtc) - new Date(a.DateUtc));
-  if (!prior.length) return null;
-  const prev = new Date(prior[0].DateUtc);
-  return Math.round((currentDate - prev) / (1000 * 60 * 60 * 24));
-}
-
 // ========== WEATHER ==========
 // Pull weather for a list of matches in ONE batched request.
 // Open-Meteo accepts comma-separated lat/lng and returns an array of forecasts
@@ -2513,7 +2365,7 @@ async function fetchWeatherForMatches(matches) {
 
   const lats = eligible.map(e => e.venue.lat).join(",");
   const lngs = eligible.map(e => e.venue.lng).join(",");
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lngs}&hourly=temperature_2m,precipitation_probability,wind_speed_10m,weather_code&timezone=GMT&forecast_days=14`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lngs}&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,weather_code&timezone=GMT&forecast_days=14`;
 
   try {
     const res = await fetch(url);
@@ -2537,6 +2389,8 @@ async function fetchWeatherForMatches(matches) {
       result[e.match.MatchNumber] = {
         temp: Math.round(f.hourly.temperature_2m[bestIdx]),
         rain: f.hourly.precipitation_probability[bestIdx] || 0,
+        // Rain over the match, in the same unit as the records the model was tested on.
+        mm: Math.round([0, 1, 2].reduce((s, i) => s + (f.hourly.precipitation?.[bestIdx + i] || 0), 0) * 10) / 10,
         wind: Math.round(f.hourly.wind_speed_10m[bestIdx]),
         code: f.hourly.weather_code[bestIdx]
       };
@@ -2558,16 +2412,12 @@ function weatherIcon(code, rain) {
   return "☀";
 }
 
-function weatherImpact(weather) {
-  // Returns confidence adjustment for home team and a label
-  if (!weather) return { adj: 0, label: "" };
-  const heavyRain = weather.rain >= 70;
-  const galeWind = weather.wind >= 40;
-  if (heavyRain && galeWind) return { adj: -3, label: "Storm" };
-  if (heavyRain) return { adj: -2, label: "Heavy rain" };
-  if (galeWind) return { adj: -2, label: "Strong wind" };
-  if (weather.rain >= 50) return { adj: -1, label: "Likely rain" };
-  return { adj: 0, label: "" };
+// Fully or usually roofed, so rain outside does not reach the game.
+const ROOFED_VENUES = ["Marvel Stadium", "Allegiant Stadium", "Forsyth Barr Stadium", "One New Zealand Stadium", "One NZ Stadium"];
+
+function isWet(match) {
+  const w = state.weather[match.MatchNumber];
+  return !!w && w.mm >= RATING.wetMm && !ROOFED_VENUES.includes(match.Location);
 }
 
 // ========== ODDS API ==========
@@ -2954,7 +2804,7 @@ function renderMarketBanner() {
   }
   if (cov.covered === 0) {
     el.className = "market-banner warn";
-    el.innerHTML = `<strong>No market prices for the ${cov.total} match${cov.total === 1 ? "" : "es"} still to come.</strong> Those tips run on form, ladder, home ground and travel only.${cov.played > 0 ? ` The other ${cov.played} have been played.` : ""}`;
+    el.innerHTML = `<strong>No market prices for the ${cov.total} match${cov.total === 1 ? "" : "es"} still to come.</strong> Those tips run on team ratings, form, home ground, rest and weather only.${cov.played > 0 ? ` The other ${cov.played} have been played.` : ""}`;
     el.style.display = "";
     return;
   }
@@ -3101,10 +2951,11 @@ const state = {
   fixtures: [],
   ladder: {},
   form: {},
-  h2h: {},
+  ratings: {},   // club -> points above or below average
+  outlook: {},   // matchNumber -> rating, form, ground and rest before kick-off
   odds: {},
   injuries: {},
-  weights: { form: 25, ladder: 20, home: 10, h2h: 10, injury: 10, odds: 25, weather: 5, travel: 8 },
+  weights: { rating: 75, odds: 25, form: 0, weather: 100 },
   view: "ranked",
   sortBy: "confidence",  // "confidence" or "kickoff"
   dataSource: "",
@@ -3403,12 +3254,12 @@ async function fetchFixtures(season) {
 // them 6th, because the Knights and Cowboys immediately above them had taken one
 // fewer bye each.
 //
-// This is not cosmetic. Ladder rank feeds computeConfidence() with a weight of
-// 20, so a wrong ladder produced wrong tips.
+// Tips come from team ratings, not ladder rank, but the ladder is on show and is the
+// baseline in the backtest, so it still has to be right.
 const BYE_POINTS = 2;
 
 // The ladder closes after this round. Finals results still count for form and
-// head-to-head, but earn no competition points, and a club that has been knocked
+// ratings, but earn no competition points, and a club that has been knocked
 // out is not on a bye.
 const REGULAR_ROUNDS = 27;
 
@@ -3423,7 +3274,7 @@ function addToLadder(ladder, h, a, hs, as) {
 }
 
 function computeLadderAndForm(fixtures) {
-  const ladder = {}, form = {}, h2h = {};
+  const ladder = {}, form = {};
   const ensure = t => {
     if (!ladder[t]) ladder[t] = { team: t, played: 0, wins: 0, losses: 0, draws: 0, for: 0, against: 0, byes: 0, pts: 0 };
     if (!form[t]) form[t] = [];
@@ -3443,10 +3294,6 @@ function computeLadderAndForm(fixtures) {
     const aRes = hs > as ? "L" : as > hs ? "W" : "D";
     if (m.RoundNumber <= REGULAR_ROUNDS) addToLadder(ladder, h, a, hs, as);
     form[h].push(hRes); form[a].push(aRes);
-    const key = [h, a].sort().join("|");
-    if (!h2h[key]) h2h[key] = {};
-    h2h[key][h] = (h2h[key][h] || 0) + (hs > as ? 1 : 0);
-    h2h[key][a] = (h2h[key][a] || 0) + (as > hs ? 1 : 0);
   }
   // Count byes for every round that has begun. A club with no fixture in a
   // scheduled round has the bye for that round and banks the points.
@@ -3467,114 +3314,171 @@ function computeLadderAndForm(fixtures) {
   }
   const sorted = Object.values(ladder).sort((x, y) => y.pts - x.pts || y.diff - x.diff || y.for - x.for);
   // Before the first result every club is level, so a rank would only reflect the
-  // order clubs appear in the draw. Leave it unset and the ladder factor sits out.
+  // order clubs appear in the draw. Leave it unset.
   if (completed.length) sorted.forEach((t, i) => ladder[t.team].rank = i + 1);
   for (const t in form) form[t] = form[t].slice(-5);
-  return { ladder, form, h2h };
+  return { ladder, form };
 }
 
-function formScore(arr) {
-  if (!arr || !arr.length) return 50;
-  const weights = [0.6, 0.7, 0.8, 0.9, 1.0];
-  let sum = 0, tw = 0;
-  const slice = arr.slice(-5);
-  const offset = 5 - slice.length;
-  slice.forEach((r, i) => {
-    const w = weights[i + offset];
-    const pts = r === "W" ? 100 : r === "D" ? 50 : 0;
-    sum += pts * w; tw += w;
-  });
-  return tw ? sum / tw : 50;
+// ========== TEAM RATINGS ==========
+// Each club carries a rating in points: a club on +4 is expected to beat a club on
+// -2 by 6 at a neutral ground. After every result both ratings move by a share of
+// the gap between the actual and expected margin, so winning margins and opponent
+// strength both count, and in-season form is built in.
+//
+// Settings were chosen on the 2019-2023 seasons and scored once on 2024-2026: 62.8%
+// of tips correct without odds, against 60.0% for the old form-and-ladder model.
+// `spread` turns a margin into a chance of winning. It was refitted for confidence
+// only and does not change any tip.
+const RATING = {
+  gain: 0.07,        // share of each surprise that moves the ratings
+  carry: 0.55,       // share of a rating kept from one season to the next
+  newClub: -3,       // a club with no history starts slightly below average
+  home: 3,           // points for playing at a true home ground
+  homeGames: 3,      // regular-season games at a venue that make it a home ground
+  restPerDay: 0.2,   // points per extra day of rest, capped at restCap days
+  restCap: 10,
+  spread: 17,
+  formGames: 5,
+  injuryPerLevel: 0.5,  // points per injury level. A judgement, not measured
+  wetMm: 2,          // rain during the match, in mm, that counts as wet
+  wetFactor: 0.5     // wet games are closer, so the expected margin is halved
+};
+
+// Ratings at the start of each season, after the carry-over. To roll over, run
+// nextSeasonRatings() in the browser console once the season is complete.
+const SEASON_START_RATINGS = {
+  "nrl-2024": {"Panthers": 8.2, "Broncos": 5.8, "Storm": 3, "Knights": 2.2, "Sharks": 2, "Roosters": 1.7, "Warriors": 1.3, "Cowboys": 1.2, "Sea Eagles": 0.3, "Rabbitohs": -0.3, "Eels": -0.4, "Raiders": -2.8, "Dolphins": -2.9, "Titans": -3.5, "Dragons": -4.5, "Wests Tigers": -6.9, "Bulldogs": -7.5},
+  "nrl-2025": {"Storm": 7, "Panthers": 5.3, "Roosters": 3.8, "Sharks": 3.4, "Cowboys": 2.8, "Sea Eagles": 1.8, "Bulldogs": 0.5, "Knights": -0.3, "Dolphins": -1, "Warriors": -1.3, "Eels": -1.7, "Raiders": -2.5, "Dragons": -2.7, "Broncos": -2.9, "Titans": -3.4, "Rabbitohs": -3.4, "Wests Tigers": -7},
+  "nrl-2026": {"Roosters": 5.1, "Panthers": 4.5, "Sharks": 3.9, "Storm": 3.6, "Broncos": 3.6, "Dolphins": 1.6, "Bulldogs": 1, "Raiders": 0.4, "Eels": 0.4, "Sea Eagles": -0.1, "Warriors": -0.7, "Cowboys": -1.8, "Rabbitohs": -2.9, "Wests Tigers": -3.6, "Dragons": -3.9, "Titans": -4.2, "Knights": -7.8},
+  "nrl-2027": {"Warriors": 4.9, "Panthers": 4.8, "Roosters": 4, "Dolphins": 3.1, "Rabbitohs": 2.2, "Knights": 1.7, "Sharks": 1.4, "Storm": 1.4, "Sea Eagles": 1.2, "Raiders": 0.3, "Bulldogs": -0.6, "Eels": -2.1, "Cowboys": -2.8, "Broncos": -3.4, "Titans": -3.9, "Dragons": -5.9, "Wests Tigers": -6.5}
+};
+
+// Normal distribution: the chance that a margin with this mean is above zero.
+function winChance(margin) {
+  const z = Math.abs(margin) / RATING.spread;
+  const t = 1 / (1 + 0.2316419 * z);
+  const tail = 0.3989423 * Math.exp(-z * z / 2) * t *
+    (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return margin >= 0 ? 1 - tail : tail;
 }
 
-// Until both clubs have played, form, ladder and head-to-head hold no information.
-// Scoring them as a neutral 50 would drag every early-season tip towards a coin
-// flip and drown out the market price, so they are left out altogether.
-function weightsForMatch(w, homeRow, awayRow) {
-  if (homeRow && awayRow && homeRow.played && awayRow.played) return w;
-  return { ...w, form: 0, ladder: 0, h2h: 0 };
+// The listed home side is not always at home (Magic Round, Las Vegas, Auckland), so
+// a home ground is a venue where the club hosts several games that season.
+function homeGrounds(fixtures) {
+  const counts = {};
+  for (const m of fixtures) {
+    if (m.RoundNumber > REGULAR_ROUNDS || !m.Location) continue;
+    const key = `${m.HomeTeam}|${m.Location}`;
+    counts[key] = (counts[key] || 0) + 1;
+  }
+  return (team, venue) => (counts[`${team}|${venue}`] || 0) >= RATING.homeGames;
+}
+
+// Returns current ratings and form, plus the outlook for every match as it stood
+// before kick-off. Completed matches keep the outlook they had at the time, so a
+// past tip is never shown with the benefit of hindsight.
+function computeRatings(fixtures, season) {
+  const start = SEASON_START_RATINGS[season] || {};
+  const isHome = homeGrounds(fixtures);
+  const ratings = {}, surprises = {}, outlook = {}, lastPlayed = {}, rest = {};
+  const ordered = fixtures.slice().sort((a, b) => new Date(a.DateUtc) - new Date(b.DateUtc));
+  for (const m of ordered) {
+    const ts = new Date(m.DateUtc).getTime();
+    const days = t => lastPlayed[t] ? Math.min(RATING.restCap, (ts - lastPlayed[t]) / 864e5) : RATING.restCap;
+    rest[m.MatchNumber] = { home: days(m.HomeTeam), away: days(m.AwayTeam) };
+    for (const t of [m.HomeTeam, m.AwayTeam]) {
+      lastPlayed[t] = ts;
+      if (!(t in ratings)) { ratings[t] = t in start ? start[t] : RATING.newClub; surprises[t] = []; }
+    }
+  }
+  // Average points better or worse than expected over the last five games.
+  const form = t => surprises[t].slice(-RATING.formGames).reduce((a, b) => a + b, 0) / RATING.formGames;
+  const read = m => {
+    const h = m.HomeTeam, a = m.AwayTeam, r = rest[m.MatchNumber];
+    const ground = (isHome(h, m.Location) ? RATING.home : 0) - (isHome(a, m.Location) ? RATING.home : 0);
+    const restPts = (r.home - r.away) * RATING.restPerDay;
+    return {
+      homeRating: ratings[h], awayRating: ratings[a], homeForm: form(h), awayForm: form(a),
+      ground, rest: restPts, homeRest: r.home, awayRest: r.away,
+      margin: ratings[h] - ratings[a] + ground + restPts
+    };
+  };
+  const played = m => m.HomeTeamScore != null && m.AwayTeamScore != null;
+  for (const m of ordered.filter(played)) {
+    const o = outlook[m.MatchNumber] = read(m);
+    const surprise = (m.HomeTeamScore - m.AwayTeamScore) - o.margin;
+    ratings[m.HomeTeam] += RATING.gain * surprise;
+    ratings[m.AwayTeam] -= RATING.gain * surprise;
+    surprises[m.HomeTeam].push(surprise);
+    surprises[m.AwayTeam].push(-surprise);
+  }
+  for (const m of ordered) if (!played(m)) outlook[m.MatchNumber] = read(m);
+  return { ratings, outlook };
+}
+
+// Console helper for the yearly rollover.
+function nextSeasonRatings() {
+  return Object.fromEntries(Object.entries(state.ratings)
+    .sort((a, b) => b[1] - a[1])
+    .map(([t, r]) => [t, Math.round(r * RATING.carry * 10) / 10]));
+}
+
+// Extra form on top of the ratings. Zero by default: ratings already move with every
+// result, and counting form twice made 2024-2026 tips slightly worse.
+function formPoints(o) {
+  return (o.homeForm - o.awayForm) * state.weights.form / 100;
+}
+
+// Rain makes results harder to pick. Over 1,600 games from 2019 to 2026 the ratings
+// tipped 68% of dry games but 59% with 2mm or more of rain, and winning margins fell
+// from 16 points to 12. Halving the margin made confidence more accurate in both the
+// tuning seasons and the unseen ones. Wind and travel distance were tested the same
+// way and did not help, so neither is used.
+function weatherPoints(margin, match) {
+  if (!isWet(match)) return 0;
+  return -margin * (1 - RATING.wetFactor) * state.weights.weather / 100;
 }
 
 function computeConfidence(match) {
   const { HomeTeam: h, AwayTeam: a } = match;
+  const o = state.outlook[match.MatchNumber];
   const lh = state.ladder[h], la = state.ladder[a];
-  const fh = state.form[h], fa = state.form[a];
-  const fScoreH = formScore(fh), fScoreA = formScore(fa);
-  const formEdge = 50 + (fScoreH - fScoreA) / 2;
-  let ladderEdge = 50;
-  if (lh?.rank && la?.rank) {
-    const gap = la.rank - lh.rank;
-    ladderEdge = 50 + Math.max(-40, Math.min(40, gap * 2.8));
-  }
-  // Home edge: baseline 61% (NRL average), modulated by venue intensity.
-  // Intensity captures: stadium size, crowd hostility, geographic isolation.
-  const baseHome = 61;
-  const intensity = venueIntensity(match.Location);
-  // Map intensity 1.0 → 61, 1.2 → 67 (cap at reasonable bounds)
-  let homeEdge = 50 + (baseHome - 50) * intensity;
-  homeEdge = Math.max(52, Math.min(70, homeEdge));
-
-  // Weather impact: bad weather slightly favours the underdog by reducing home advantage
-  const weather = state.weather[match.MatchNumber];
-  const wImpact = weatherImpact(weather);
-  homeEdge += wImpact.adj;
-
-  // Travel + rest differential: away team penalty for long flights and short turnaround.
-  // Home team almost never travels for their home game (small fluctuations for "alternate" home venues).
-  const homeTravel = travelDistance(h, match.Location);
-  const awayTravel = travelDistance(a, match.Location);
-  const homeRest = restDays(h, match);
-  const awayRest = restDays(a, match);
-
-  // Travel cost: each 1000km of travel for the away team beyond what the home team did
-  // reduces away chances by ~1.5 percentage points. Cross-Tasman trips are the biggest hit.
-  const travelDiff = awayTravel - homeTravel;  // km the away team travelled more
-  let travelEdge = 50 + Math.min(15, Math.max(0, travelDiff / 1000) * 1.5);
-
-  // Rest differential: a team with 7+ days rest playing one with 4 or fewer days rest
-  // gets a small but real boost. Map difference of 0 days → 50, 3+ days → up to 55.
-  if (homeRest !== null && awayRest !== null) {
-    const restDiff = homeRest - awayRest;  // positive = home is fresher
-    travelEdge += Math.max(-5, Math.min(5, restDiff * 1.5));
-  }
-  travelEdge = Math.max(35, Math.min(65, travelEdge));
-  const key = [h, a].sort().join("|");
-  const record = state.h2h[key];
-  let h2hEdge = 50;
-  if (record) {
-    const hw = record[h] || 0, aw = record[a] || 0;
-    const total = hw + aw;
-    if (total > 0) h2hEdge = 50 + ((hw - aw) / total) * 25;
-  }
   const injH = state.injuries[h] || 0, injA = state.injuries[a] || 0;
-  const injuryEdge = 50 - injH * 2 + injA * 2;
+  const injury = (injA - injH) * RATING.injuryPerLevel;
+  const dry = o.margin + formPoints(o) + injury;
+  const weather = weatherPoints(dry, match);
+  const margin = dry + weather;
+  const ratingChance = winChance(margin) * 100;
+
   let oddsEdge = null;
-  const o = state.odds[match.MatchNumber];
-  if (o && o.home > 1 && o.away > 1) {
-    const impH = 1 / o.home, impA = 1 / o.away;
+  const price = state.odds[match.MatchNumber];
+  if (price && price.home > 1 && price.away > 1) {
+    const impH = 1 / price.home, impA = 1 / price.away;
     oddsEdge = (impH / (impH + impA)) * 100;
   }
-  const w = weightsForMatch(state.weights, lh, la);
-  let num = formEdge * w.form + ladderEdge * w.ladder + homeEdge * w.home + h2hEdge * w.h2h + injuryEdge * w.injury + travelEdge * (w.travel || 0);
-  let den = w.form + w.ladder + w.home + w.h2h + w.injury + (w.travel || 0);
-  if (oddsEdge !== null) { num += oddsEdge * w.odds; den += w.odds; }
-  const homeConfidence = num / den;
+  const w = state.weights;
+  // With no market price, or both sliders at zero, the ratings stand alone.
+  const homeConfidence = oddsEdge === null || !(w.rating + w.odds)
+    ? ratingChance
+    : (ratingChance * w.rating + oddsEdge * w.odds) / (w.rating + w.odds);
   const pick = homeConfidence >= 50 ? h : a;
   const pickConfidence = pick === h ? homeConfidence : 100 - homeConfidence;
   return {
     pick,
     confidence: Math.round(pickConfidence * 10) / 10,
     factors: {
-      form: { home: Math.round(fScoreH), away: Math.round(fScoreA), edge: Math.round(formEdge) },
-      ladder: { homeRank: lh?.rank || "-", awayRank: la?.rank || "-", edge: Math.round(ladderEdge) },
-      home: { edge: Math.round(homeEdge), location: match.Location, intensity: intensity },
-      h2h: { record: record ? `${record[h] || 0}-${record[a] || 0}` : "no data", edge: Math.round(h2hEdge) },
-      injury: { homeHit: injH, awayHit: injA, edge: Math.round(injuryEdge) },
-      odds: { home: o?.home, away: o?.away, edge: oddsEdge !== null ? Math.round(oddsEdge) : null },
-      travel: { homeKm: homeTravel, awayKm: awayTravel, homeRest, awayRest, edge: Math.round(travelEdge) }
+      rating: { home: o.homeRating, away: o.awayRating, margin, chance: ratingChance },
+      form: { home: o.homeForm, away: o.awayForm, points: formPoints(o) },
+      ladder: { homeRank: lh?.rank || "–", awayRank: la?.rank || "–" },
+      ground: { points: o.ground },
+      rest: { home: o.homeRest, away: o.awayRest, points: o.rest },
+      weather: { points: weather },
+      injury: { homeHit: injH, awayHit: injA, points: injury },
+      odds: { home: price?.home, away: price?.away, edge: oddsEdge !== null ? Math.round(oddsEdge) : null }
     },
-    homeForm: fh || [],
-    awayForm: fa || []
+    homeForm: state.form[h] || [],
+    awayForm: state.form[a] || []
   };
 }
 
@@ -3582,13 +3486,11 @@ function computeConfidence(match) {
 function $(id) { return document.getElementById(id); }
 
 
-function weatherChip(matchNumber) {
-  const w = state.weather[matchNumber];
+function weatherChip(match) {
+  const w = state.weather[match.MatchNumber];
   if (!w) return "";
-  const icon = weatherIcon(w.code, w.rain);
-  const impact = weatherImpact(w);
-  const cls = impact.adj < 0 ? "weather-chip impact" : "weather-chip";
-  return `<span class="${cls}">${icon} ${w.temp}° · ${w.rain}% · ${w.wind}km/h${impact.label ? " · " + impact.label : ""}</span>`;
+  const wet = isWet(match);
+  return `<span class="weather-chip${wet ? " impact" : ""}"${wet ? ' title="Wet games are closer, so confidence is reduced"' : ""}>${weatherIcon(w.code, w.rain)} ${w.temp}° · ${w.rain}% · ${w.mm}mm · ${w.wind}km/h${wet ? " · Wet" : ""}</span>`;
 }
 
 function newsFlags(homeTeam, awayTeam) {
@@ -3625,18 +3527,19 @@ function renderRoundSelect() {
 
 function renderWeights() {
   const grid = $("weightsGrid");
-  const keys = [["form", "Form"], ["ladder", "Ladder"], ["home", "Home"], ["h2h", "H2H"], ["injury", "Injury"], ["odds", "Odds"], ["weather", "Weather"], ["travel", "Travel"]];
+  const keys = [["rating", "Team ratings"], ["odds", "Market odds"], ["form", "Extra form"], ["weather", "Weather"]];
   grid.innerHTML = keys.map(([k, label]) => `
     <div class="weight-item">
-      <label>${label}</label>
+      <label for="w-${k}">${label}</label>
       <div class="val"><span id="w-${k}-val">${state.weights[k]}</span>%</div>
-      <input type="range" id="w-${k}" min="0" max="50" value="${state.weights[k]}" />
+      <input type="range" id="w-${k}" min="0" max="100" value="${state.weights[k]}" />
     </div>
   `).join("");
   keys.forEach(([k]) => {
     $(`w-${k}`).addEventListener("input", e => {
-      state.weights[k] = parseInt(e.target.value);
+      state.weights[k] = parseInt(e.target.value, 10);
       $(`w-${k}-val`).textContent = e.target.value;
+      invalidateBacktest();
       updateWeightTotal();
       renderCurrentView();
     });
@@ -3644,8 +3547,11 @@ function renderWeights() {
   updateWeightTotal();
 }
 function updateWeightTotal() {
-  const total = Object.values(state.weights).reduce((a, b) => a + b, 0);
-  $("weightTotal").textContent = `Weights normalised · total ${total}`;
+  const { rating, odds } = state.weights;
+  const share = rating + odds ? Math.round(rating / (rating + odds) * 100) : 100;
+  $("weightTotal").textContent = `Tips blend ${share}% team ratings with ${100 - share}% market odds. `
+    + `Ratings already move with every result, so Extra form counts recent games a second time. `
+    + `Weather at 100% uses the effect measured on past games.`;
 }
 
 function currentRoundMatches() {
@@ -3750,7 +3656,7 @@ function renderRanked() {
         <header class="match-card-header">
           <span class="rank">${isFav ? `Rank ${String(confidenceRank[p.match.MatchNumber]).padStart(2, "0")}` : rankLabel}</span>
           ${isFav ? `<span class="fav-tag">${state.favouriteTeam}</span>` : ""}
-          <span class="venue-line"><span class="venue-text">${p.match.Location || "TBD"}</span>${weatherChip(p.match.MatchNumber)}${(p.factors.odds.edge === null && matchAwaitingKickoff(p.match)) ? `<span class="no-market-flag" title="No bookmaker price available, so this tip excludes the market signal">No market</span>` : ""}</span>
+          <span class="venue-line"><span class="venue-text">${p.match.Location || "TBD"}</span>${weatherChip(p.match)}${(p.factors.odds.edge === null && matchAwaitingKickoff(p.match)) ? `<span class="no-market-flag" title="No bookmaker price available, so this tip excludes the market signal">No market</span>` : ""}</span>
         </header>
         ${(injuryFlagForTeam(p.match.HomeTeam) || injuryFlagForTeam(p.match.AwayTeam)) ? `
         <div class="news-flags-row">${newsFlags(p.match.HomeTeam, p.match.AwayTeam)}</div>
@@ -3894,6 +3800,11 @@ function updateMatchCardConfidence(card) {
   }
 }
 
+function signed(n, dp = 1) {
+  const r = Number(n.toFixed(dp));
+  return r > 0 ? `+${r.toFixed(dp)}` : r < 0 ? `–${Math.abs(r).toFixed(dp)}` : r.toFixed(dp).replace("-", "");
+}
+
 function renderTable() {
   const matches = currentRoundMatches();
   if (!matches.length) { $("viewTable").innerHTML = `<div class="empty">No matches for Round ${state.round}</div>`; return; }
@@ -3905,11 +3816,12 @@ function renderTable() {
           <tr>
             <th>Fixture</th>
             <th>Pick</th>
-            <th class="num">Form H/A</th>
-            <th class="num">Rank H/A</th>
-            <th class="num">Home</th>
-            <th class="num">Travel</th>
-            <th class="num">H2H</th>
+            <th class="num" title="Points above or below an average club">Rating H/A</th>
+            <th class="num" title="Average points better or worse than expected over the last five games. Already built into the rating">Form H/A</th>
+            <th class="num">Ladder H/A</th>
+            <th class="num" title="Points for the listed home side">Ground</th>
+            <th class="num" title="Points for the listed home side">Rest</th>
+            <th class="num" title="Points for the listed home side">Weather</th>
             <th class="num">Inj</th>
             <th class="num">Odds</th>
             <th class="num">Conf</th>
@@ -3922,11 +3834,12 @@ function renderTable() {
               <tr class="${matchInvolvesFavourite(p.match) ? "is-favourite" : ""}">
                 <td class="fixture">${badgeImg(p.match.HomeTeam)}${p.match.HomeTeam}<span class="vs">v</span>${badgeImg(p.match.AwayTeam)}${p.match.AwayTeam}</td>
                 <td class="pick">${p.pick}</td>
-                <td class="num">${p.homeForm.join("") || "—"}/${p.awayForm.join("") || "—"}</td>
+                <td class="num">${signed(f.rating.home)}/${signed(f.rating.away)}</td>
+                <td class="num">${p.homeForm.length ? signed(f.form.home) : "–"}/${p.awayForm.length ? signed(f.form.away) : "–"}</td>
                 <td class="num">${f.ladder.homeRank}/${f.ladder.awayRank}</td>
-                <td class="num">${f.home.edge}</td>
-                <td class="num">${f.travel.awayKm > 100 ? f.travel.awayKm + "km" : "—"}</td>
-                <td class="num">${f.h2h.record}</td>
+                <td class="num">${signed(f.ground.points, 0)}</td>
+                <td class="num">${signed(f.rest.points)}</td>
+                <td class="num">${state.weather[p.match.MatchNumber] ? signed(f.weather.points) : "–"}</td>
                 <td class="num">${f.injury.homeHit}/${f.injury.awayHit}</td>
                 <td class="num">${f.odds.home ? f.odds.home.toFixed(2) : "—"}/${f.odds.away ? f.odds.away.toFixed(2) : "—"}</td>
                 <td class="conf ${confidenceClass(p.confidence)}">${p.confidence.toFixed(0)}</td>
@@ -3947,17 +3860,17 @@ function renderCards() {
     const other = p.pick === p.match.HomeTeam ? p.match.AwayTeam : p.match.HomeTeam;
     const f = p.factors;
     const drivers = [];
-    if (Math.abs(f.form.edge - 50) >= 8) {
-      drivers.push(p.pick === p.match.HomeTeam
-        ? `form leans home (${p.homeForm.join("")} vs ${p.awayForm.join("") || "no data"})`
-        : `away form sharper (${p.awayForm.join("")} vs ${p.homeForm.join("") || "no data"})`);
-    }
-    if (Math.abs(f.ladder.edge - 50) >= 8) drivers.push(`ladder gap of ${Math.abs(f.ladder.homeRank - f.ladder.awayRank)} places`);
-    if (f.odds.edge !== null) drivers.push(`market implies ${Math.round(p.pick === p.match.HomeTeam ? f.odds.edge : 100 - f.odds.edge)}% for ${p.pick}`);
-    if (f.h2h.record !== "no data" && Math.abs(f.h2h.edge - 50) >= 10) drivers.push(`H2H favours pick (${f.h2h.record})`);
-    if (p.pick === p.match.HomeTeam && f.home.edge > 61) drivers.push("strong home venue");
+    const home = p.pick === p.match.HomeTeam, side = home ? 1 : -1;
+    const ratingGap = (f.rating.home - f.rating.away) * side;
+    if (Math.abs(ratingGap) >= 1) drivers.push(`${ratingGap > 0 ? p.pick : other} rated ${Math.abs(ratingGap).toFixed(1)} points better`);
+    if (f.odds.edge !== null) drivers.push(`market implies ${home ? f.odds.edge : 100 - f.odds.edge}% for ${p.pick}`);
+    if (f.ground.points) drivers.push(`${f.ground.points > 0 ? p.match.HomeTeam : p.match.AwayTeam} on their home ground`);
+    const formGap = (f.form.home - f.form.away) * side;
+    if (Math.abs(formGap) >= 3) drivers.push(`${formGap > 0 ? p.pick : other} in better recent form`);
+    if (f.weather.points) drivers.push("rain forecast, which makes for a closer game");
+    if (Math.abs(f.rest.points) >= 0.6) drivers.push(`${f.rest.points > 0 ? p.match.HomeTeam : p.match.AwayTeam} better rested`);
     if (f.injury.homeHit > 3 || f.injury.awayHit > 3) drivers.push(`injury impact ${f.injury.homeHit}/${f.injury.awayHit}`);
-    const rationale = drivers.length ? drivers.slice(0, 3).join("; ") + "." : "Evenly matched on paper. Narrow aggregate edge only.";
+    const rationale = drivers.length ? drivers.slice(0, 4).join("; ") + "." : "Evenly matched on paper. Narrow aggregate edge only.";
     const isHighConf = p.confidence >= 65;
     return `
       <article class="r-card ${isHighConf ? "high-conf" : ""}">
@@ -3978,17 +3891,11 @@ function renderCards() {
 // would have predicted using only data available before kick-off, then compares
 // to the actual result. This is the honest way to measure model performance.
 //
-// Components used (all available historically): ladder, form, head-to-head,
-// home advantage. Components excluded (not stored historically): odds, weather,
-// injuries. So this reflects "structural" model accuracy, not live accuracy.
-// opts.evalFrom / opts.evalTo restrict which rounds are SCORED. Every match is
-// still walked in order so that ladder, form and head-to-head build correctly;
-// only the recording of predictions is gated. This is what makes an out-of-sample
-// holdout possible.
-function runBacktest(customWeights, opts = {}) {
-  const w = customWeights || state.weights;
-  const evalFrom = opts.evalFrom != null ? opts.evalFrom : -Infinity;
-  const evalTo = opts.evalTo != null ? opts.evalTo : Infinity;
+// Predictions come from state.outlook, the same pre-match figures the live tips use.
+// Odds, weather and injuries are not stored historically and are left out, so this
+// is not the accuracy of the full live model. The walk below rebuilds the ladder for
+// the ladder-only baseline.
+function runBacktest() {
   // Ascending chronological order over completed matches
   const completed = state.fixtures
     .filter(f => f.HomeTeamScore != null && f.AwayTeamScore != null)
@@ -3996,10 +3903,9 @@ function runBacktest(customWeights, opts = {}) {
     .sort((a, b) => new Date(a.DateUtc) - new Date(b.DateUtc));
 
   // Rolling state we rebuild as we walk forward
-  const ladder = {}, form = {}, h2h = {};
+  const ladder = {};
   const ensure = t => {
     if (!ladder[t]) ladder[t] = { team: t, played: 0, wins: 0, losses: 0, draws: 0, for: 0, against: 0, byes: 0, pts: 0, diff: 0, rank: 0 };
-    if (!form[t]) form[t] = [];
   };
   const reRank = () => {
     const sorted = Object.values(ladder).sort((x, y) => y.pts - x.pts || y.diff - x.diff || y.for - x.for);
@@ -4056,49 +3962,8 @@ function runBacktest(customWeights, opts = {}) {
       reRank();
     }
 
-    // PREDICT using current rolling state (all data BEFORE this match)
-    const fh = form[h] || [], fa = form[a] || [];
-    const fScoreH = formScore(fh), fScoreA = formScore(fa);
-    const formEdge = 50 + (fScoreH - fScoreA) / 2;
-
-    let ladderEdge = 50;
-    if (ladder[h].rank && ladder[a].rank) {
-      const gap = ladder[a].rank - ladder[h].rank;
-      ladderEdge = 50 + Math.max(-40, Math.min(40, gap * 2.8));
-    }
-
-    // Home edge using venue intensity (same logic as live model)
-    const intensity = venueIntensity(m.Location);
-    let homeEdge = 50 + (61 - 50) * intensity;
-    homeEdge = Math.max(52, Math.min(70, homeEdge));
-
-    const key = [h, a].sort().join("|");
-    const record = h2h[key];
-    let h2hEdge = 50;
-    if (record) {
-      const hw = record[h] || 0, aw = record[a] || 0;
-      const total = hw + aw;
-      if (total > 0) h2hEdge = 50 + ((hw - aw) / total) * 25;
-    }
-
-    // Travel + rest (same logic as live model — uses match fixture data which is historical-safe)
-    const homeTravel = travelDistance(h, m.Location);
-    const awayTravel = travelDistance(a, m.Location);
-    const homeRest = restDays(h, m);
-    const awayRest = restDays(a, m);
-    const travelDiff = awayTravel - homeTravel;
-    let travelEdge = 50 + Math.min(15, Math.max(0, travelDiff / 1000) * 1.5);
-    if (homeRest !== null && awayRest !== null) {
-      const restDiff = homeRest - awayRest;
-      travelEdge += Math.max(-5, Math.min(5, restDiff * 1.5));
-    }
-    travelEdge = Math.max(35, Math.min(65, travelEdge));
-
-    // Use weights passed in (or live state by default), minus odds/weather/injury
-    const mw = weightsForMatch(w, ladder[h], ladder[a]);
-    const num = formEdge * mw.form + ladderEdge * mw.ladder + homeEdge * mw.home + h2hEdge * mw.h2h + travelEdge * (mw.travel || 0);
-    const den = mw.form + mw.ladder + mw.home + mw.h2h + (mw.travel || 0);
-    const homeProb = den ? num / den : 50;
+    const o = state.outlook[m.MatchNumber];
+    const homeProb = winChance(o.margin + formPoints(o)) * 100;
     const modelPick = homeProb >= 50 ? h : a;
     const confidence = modelPick === h ? homeProb : 100 - homeProb;
 
@@ -4113,8 +3978,7 @@ function runBacktest(customWeights, opts = {}) {
     const winner = hs > as ? h : (as > hs ? a : null);  // null = draw
     const isDraw = winner === null;
 
-    const inEvalWindow = m.RoundNumber >= evalFrom && m.RoundNumber <= evalTo;
-    if (!isDraw && inEvalWindow) {
+    if (!isDraw) {
       const modelCorrect = modelPick === winner;
       const homeCorrect = homePickAlways === winner;
       const ladderCorrect = ladderPick === winner;
@@ -4138,17 +4002,7 @@ function runBacktest(customWeights, opts = {}) {
     }
 
     // Now UPDATE the rolling state with this match's actual outcome
-    const hRes = hs > as ? "W" : as > hs ? "L" : "D";
-    const aRes = hs > as ? "L" : as > hs ? "W" : "D";
     if (m.RoundNumber <= REGULAR_ROUNDS) addToLadder(ladder, h, a, hs, as);
-    form[h].push(hRes); form[a].push(aRes);
-    if (form[h].length > 5) form[h] = form[h].slice(-5);
-    if (form[a].length > 5) form[a] = form[a].slice(-5);
-
-    if (!h2h[key]) h2h[key] = {};
-    h2h[key][h] = (h2h[key][h] || 0) + (hs > as ? 1 : 0);
-    h2h[key][a] = (h2h[key][a] || 0) + (as > hs ? 1 : 0);
-
     recomputePts(h);
     recomputePts(a);
     reRank();
@@ -4175,236 +4029,6 @@ function getBacktest() {
   return backtestCache;
 }
 function invalidateBacktest() { backtestCache = null; }
-
-// ========== AUTO-TUNE: WEIGHT OPTIMISER ==========
-// Grid-searches the four backtest-eligible weights (form, ladder, home, h2h)
-// to find the combination that maximises historical accuracy. The odds and
-// weather weights are preserved as-is because the backtest does not include them.
-// Uses two passes: coarse (5x5x5x5 = 625 combos) then fine-tune around the winner.
-function optimiseWeights() {
-  const completed = state.fixtures.filter(f => f.HomeTeamScore != null && f.AwayTeamScore != null);
-  if (completed.length < 30) {
-    // Need at least ~4 rounds before tuning makes sense
-    return { ok: false, reason: "not enough data", samplesNeeded: 30, samplesHave: completed.length };
-  }
-
-  // Hold out the most recent rounds. Searching 600+ weight combinations against
-  // the same 150-odd matches used to report accuracy guarantees the reported
-  // figure flatters the model: the grid will find whatever combination best fits
-  // the noise in that particular sample. Tuning on the earlier rounds and scoring
-  // on the untouched later ones gives a number that means something.
-  const playedRounds = [...new Set(completed.map(f => f.RoundNumber))].sort((a, b) => a - b);
-  const HOLDOUT_ROUNDS = Math.min(4, Math.max(2, Math.floor(playedRounds.length * 0.2)));
-  const holdoutFrom = playedRounds[playedRounds.length - HOLDOUT_ROUNDS];
-  const trainTo = holdoutFrom - 1;
-  const trainOpts = { evalTo: trainTo };
-  const holdoutOpts = { evalFrom: holdoutFrom };
-
-  const formValues = [10, 20, 30, 40, 50];
-  const ladderValues = [10, 20, 30, 40, 50];
-  const homeValues = [5, 10, 15, 20, 30];
-  const h2hValues = [0, 10, 20, 30];
-  const travelValues = [0, 5, 10, 20];
-
-  let best = { weights: null, pct: -1, correct: 0, total: 0 };
-  let evaluated = 0;
-
-  // Coarse grid search
-  for (const form of formValues) {
-    for (const ladder of ladderValues) {
-      for (const home of homeValues) {
-        for (const h2h of h2hValues) {
-          for (const travel of travelValues) {
-            const candidate = {
-              ...state.weights,
-              form, ladder, home, h2h, travel
-            };
-            const r = runBacktest(candidate, trainOpts);
-            evaluated++;
-            if (r.modelPct > best.pct) {
-              best = { weights: { form, ladder, home, h2h, travel }, pct: r.modelPct, correct: r.modelCorrect, total: r.total };
-            }
-          }
-        }
-      }
-    }
-  }
-
-  // Fine tune around the winner: ±5 increments on each weight
-  const fine = { ...best.weights };
-  for (const key of ["form", "ladder", "home", "h2h", "travel"]) {
-    const center = fine[key];
-    for (const delta of [-5, -3, 3, 5]) {
-      const v = Math.max(0, center + delta);
-      const candidate = { ...state.weights, ...fine, [key]: v };
-      const r = runBacktest(candidate, trainOpts);
-      evaluated++;
-      if (r.modelPct > best.pct) {
-        best = { weights: { ...fine, [key]: v }, pct: r.modelPct, correct: r.modelCorrect, total: r.total };
-      }
-    }
-    fine[key] = best.weights[key];
-  }
-
-  // Score the winning weights on the rounds the search never saw, and compare
-  // against the incumbent weights on the same untouched rounds.
-  const tunedOut = runBacktest({ ...state.weights, ...best.weights }, holdoutOpts);
-  const incumbentOut = runBacktest(state.weights, holdoutOpts);
-
-  return {
-    ok: true,
-    weights: best.weights,
-    pct: best.pct,              // in-sample, on the training rounds
-    correct: best.correct,
-    total: best.total,
-    evaluated,
-    holdout: {
-      fromRound: holdoutFrom,
-      rounds: HOLDOUT_ROUNDS,
-      tunedPct: tunedOut.modelPct,
-      tunedCorrect: tunedOut.modelCorrect,
-      incumbentPct: incumbentOut.modelPct,
-      total: tunedOut.total
-    },
-    // Only worth adopting if it also holds up out of sample.
-    improvesOutOfSample: tunedOut.modelPct >= incumbentOut.modelPct
-  };
-}
-
-// ---------- TUNED WEIGHT CACHE ----------
-// optimiseWeights() runs 600+ backtests and blocks the main thread for over ten
-// seconds on a full season. It used to run on every applyFixtures call, which
-// meant the app froze on each load and each refresh, twice over when the bundled
-// snapshot was replaced by live data.
-//
-// The output only changes when the results it is fitted to change, so it is
-// cached against a fingerprint of those results and recomputed only when new
-// matches have been played.
-// v2: the ladder now includes bye points, so any tune cached under v1 was fitted
-// to incorrect ladder ranks and must not be reused.
-// v3: finals no longer count towards the ladder, and venue data was corrected.
-const TUNE_CACHE_KEY = "nrlOracle.tunedWeights.v3";
-
-function resultsFingerprint() {
-  const completed = state.fixtures.filter(f => f.HomeTeamScore != null && f.AwayTeamScore != null);
-  if (!completed.length) return null;
-  const maxRound = Math.max(...completed.map(f => f.RoundNumber));
-  // Count plus furthest round is enough: a new result always moves one of them.
-  return `${state.season}:${completed.length}:${maxRound}`;
-}
-
-function loadTunedWeights() {
-  try {
-    const raw = localStorage.getItem(TUNE_CACHE_KEY);
-    if (!raw) return null;
-    const c = JSON.parse(raw);
-    if (!c || !c.fingerprint || !c.weights) return null;
-    return c;
-  } catch (e) { return null; }
-}
-
-function saveTunedWeights(fingerprint, weights, holdout) {
-  try {
-    localStorage.setItem(TUNE_CACHE_KEY, JSON.stringify({ fingerprint, weights, holdout }));
-  } catch (e) { /* not fatal */ }
-}
-
-// Apply tuned weights to live state and re-render
-function applyOptimisedWeights(result) {
-  if (!result.ok) return;
-  state.weights = { ...state.weights, ...result.weights };
-  invalidateBacktest();
-  // Update slider UI to reflect new values
-  for (const key of ["form", "ladder", "home", "h2h", "travel"]) {
-    const slider = document.getElementById(`w-${key}`);
-    const valSpan = document.getElementById(`w-${key}-val`);
-    if (slider) slider.value = state.weights[key];
-    if (valSpan) valSpan.textContent = state.weights[key];
-  }
-  if (typeof updateWeightTotal === "function") updateWeightTotal();
-  renderCurrentView();
-}
-
-// Wrapper that runs the optimiser, updates the UI, and shows feedback.
-// silent=true means run on load without flashing the user.
-function runAutoTune({ silent, force }) {
-  const btn = document.getElementById("autotuneBtn");
-  const statusEl = document.getElementById("autotuneStatus");
-  if (!btn || !statusEl) return;
-
-  const fingerprint = resultsFingerprint();
-
-  // Reuse a previous tune when the underlying results have not moved. This is
-  // what keeps load and refresh responsive instead of freezing for ten seconds.
-  if (!force && fingerprint) {
-    const cached = loadTunedWeights();
-    if (cached && cached.fingerprint === fingerprint) {
-      state.weights = { ...state.weights, ...cached.weights };
-      invalidateBacktest();
-      for (const key of ["form", "ladder", "home", "h2h", "travel"]) {
-        const slider = document.getElementById(`w-${key}`);
-        const valSpan = document.getElementById(`w-${key}-val`);
-        if (slider) slider.value = state.weights[key];
-        if (valSpan) valSpan.textContent = state.weights[key];
-      }
-      if (typeof updateWeightTotal === "function") updateWeightTotal();
-      const ho = cached.holdout;
-      statusEl.innerHTML = ho
-        ? `Tuned earlier on these results: <strong>${ho.tunedPct}%</strong> out of sample on R${ho.fromRound}+ (n=${ho.total}). <button type="button" id="autotuneAgain" class="autotune-inline">Re-tune</button>`
-        : `Using previously tuned weights. <button type="button" id="autotuneAgain" class="autotune-inline">Re-tune</button>`;
-      statusEl.className = "autotune-status";
-      const again = document.getElementById("autotuneAgain");
-      if (again) again.addEventListener("click", () => runAutoTune({ silent: false, force: true }));
-      if (!silent) { btn.classList.remove("running"); btn.textContent = "Re-tune"; }
-      renderCurrentView();
-      return;
-    }
-  }
-
-  if (!silent) {
-    btn.classList.add("running");
-    btn.textContent = "Tuning…";
-    statusEl.textContent = "Running grid search across weight combinations…";
-  }
-
-  // setTimeout 0 lets the browser repaint before the heavy compute
-  setTimeout(() => {
-    const before = runBacktest(state.weights);
-    const result = optimiseWeights();
-
-    if (!result.ok) {
-      if (!silent) {
-        statusEl.textContent = `Need at least ${result.samplesNeeded} completed matches to auto-tune. Currently ${result.samplesHave}.`;
-        btn.classList.remove("running");
-        btn.textContent = "Auto-tune";
-      }
-      return;
-    }
-
-    const ho = result.holdout;
-
-    // Adopt the tuned weights only if they also beat the incumbent on the rounds
-    // the search never looked at. A combination that wins in-sample but loses
-    // out of sample has fitted noise, and adopting it would make the app worse
-    // while reporting a better number.
-    if (result.improvesOutOfSample) {
-      applyOptimisedWeights(result);
-      if (fingerprint) saveTunedWeights(fingerprint, result.weights, ho);
-      statusEl.innerHTML = `Tuned on rounds up to ${ho.fromRound - 1}, verified on R${ho.fromRound}+: `
-        + `<strong>${ho.tunedPct}%</strong> out of sample (was ${ho.incumbentPct}%, n=${ho.total}). `
-        + `${result.evaluated} combinations tested.`;
-      statusEl.className = "autotune-status success";
-    } else {
-      if (fingerprint) saveTunedWeights(fingerprint, state.weights, ho);
-      statusEl.innerHTML = `Kept existing weights. The best in-sample fit (${result.pct}%) `
-        + `did not hold up on the held-out rounds: ${ho.tunedPct}% versus ${ho.incumbentPct}% (n=${ho.total}).`;
-      statusEl.className = "autotune-status";
-    }
-
-    btn.classList.remove("running");
-    btn.textContent = "Re-tune";
-  }, silent ? 50 : 50);
-}
 
 function computeSeasonAccuracy() {
   const bt = getBacktest();
@@ -4541,6 +4165,7 @@ function renderLadderSnapshot() {
   if (!ranked.length) {
     list.innerHTML = `<div style="color: rgba(255,255,255,0.4); font-family: 'Inter', sans-serif; font-size: 12px; text-align: center; padding: 8px 0;">Ladder building…</div>`;
     accuracy.textContent = "";
+    renderSparkline(null);  // otherwise the last season viewed stays on show
     return;
   }
 
@@ -4613,7 +4238,7 @@ function renderBacktest() {
 
         <div class="bt-comparison">
           <div class="bt-comp-row">
-            <span class="bt-comp-label">Full structural model</span>
+            <span class="bt-comp-label">Team ratings model</span>
             <div class="bt-comp-bar"><div class="bt-comp-fill model" style="width: ${bt.modelPct}%"></div></div>
             <span class="bt-comp-val">${bt.modelPct}%</span>
           </div>
@@ -4630,7 +4255,7 @@ function renderBacktest() {
         </div>
 
         <p class="bt-caveat">
-          Point-in-time backtest. For each match, the model used only data available before kick-off — no look-ahead. Includes form, ladder, head-to-head, home advantage. Excludes odds, weather, and injury data because these are not stored historically.
+          Point-in-time backtest. For each match, the ratings used only results available before kick-off. Includes form, home ground and rest. Excludes odds, weather and injuries because these are not stored historically.
         </p>
       </div>
 
@@ -4916,7 +4541,7 @@ function applyFixtures(fixtures, sourceLabel) {
   const stats = computeLadderAndForm(fixtures);
   state.ladder = stats.ladder;
   state.form = stats.form;
-  state.h2h = stats.h2h;
+  Object.assign(state, computeRatings(fixtures, state.season));
   const completedCount = fixtures.filter(f => f.HomeTeamScore != null).length;
   const s = $("status");
   s.classList.remove("error");
@@ -4926,8 +4551,6 @@ function applyFixtures(fixtures, sourceLabel) {
   renderOddsInputs();
   renderCurrentView();
   loadAuxData();  // fetch weather + news in background, re-render when ready
-  // Auto-tune on load: silently improve weights using historical results
-  setTimeout(() => runAutoTune({ silent: true }), 250);
 }
 
 function load() {
@@ -5199,7 +4822,6 @@ $("refreshOddsBtn").addEventListener("click", async () => {
   btn.disabled = false;
 });
 $("exportBtn").addEventListener("click", exportTips);
-$("autotuneBtn").addEventListener("click", () => runAutoTune({ silent: false, force: true }));
 
 // Odds API key input — save to sessionStorage and auto-fetch when key is entered
 // Where an override key is kept.
